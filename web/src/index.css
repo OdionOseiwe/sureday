@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+  --font-sans: "Atkinson Hyperlegible", sans-serif;
+
+  --color-page: #e6ecf7;
+  --color-ink: #14204a;
+  --color-muted: #4d5a82;
+  --color-line: #c3cde3;
+  --color-safe: #0b7a4b;
+  --color-due: #ffc21a;
+  --color-risk: #c2301d;
+}
+
+body {
+  @apply bg-page font-sans text-lg text-ink antialiased;
+}
+h1, h2, h3 {
+  @apply font-display font-bold tracking-tight text-balance;
+}
+:focus-visible {
+  @apply outline-3 outline-offset-2 outline-ink;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 font-bold disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-main {
+  @apply btn bg-ink text-white hover:bg-ink/90;
+}
+@utility btn-quiet {
+  @apply btn border-2 border-ink/25 bg-white hover:border-ink;
+}
+@utility field {
+  @apply mt-1 block min-h-12 w-full rounded-xl border-2 border-line bg-white px-3 focus:border-ink;
+}

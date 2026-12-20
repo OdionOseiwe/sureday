@@ -1,0 +1,6 @@
+node_modules/
+target/
+dist/
+.env
+test_snapshots/
+.DS_Store
