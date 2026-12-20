@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 
 const KEY = "sureday-deployer";
+// Pays network fees for workers. Its secret goes in .env, so keep it testnet-only.
+const SPONSOR = "sureday-sponsor";
 // Circle's USDC on Stellar testnet.
 const SYMBOL = "USDC";
 const ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -26,14 +28,21 @@ if (existsSync(".env") && !process.argv.includes("--force")) {
 }
 
 stellar(["contract", "build"]);
-if (!stellar(["keys", "address", KEY], { optional: true })) stellar(["keys", "generate", KEY, ...TESTNET, "--fund"]);
+for (const name of [KEY, SPONSOR]) {
+  if (!stellar(["keys", "address", name], { optional: true })) stellar(["keys", "generate", name, ...TESTNET, "--fund"]);
+}
 const token = stellar(["contract", "id", "asset", "--asset", `${SYMBOL}:${ISSUER}`, ...TESTNET]);
 const contractId = stellar([
   "contract", "deploy", "--wasm", "target/wasm32v1-none/release/wage_guarantee.wasm",
   "--source-account", KEY, ...TESTNET, "--", "--token", token,
 ]);
 
-writeFileSync(".env", `CONTRACT_ID=${contractId}\nTOKEN_SYMBOL=${SYMBOL}\nTOKEN_ISSUER=${ISSUER}\n`);
+const sponsorSecret = stellar(["keys", "secret", SPONSOR]);
+writeFileSync(
+  ".env",
+  `CONTRACT_ID=${contractId}\nTOKEN_SYMBOL=${SYMBOL}\nTOKEN_ISSUER=${ISSUER}\nSPONSOR_SECRET=${sponsorSecret}\n`,
+  { mode: 0o600 },
+);
 console.log(`\nDeployed ${contractId}`);
 console.log(`See it: https://stellar.expert/explorer/testnet/contract/${contractId}`);
 console.log("Next: npm run dev");

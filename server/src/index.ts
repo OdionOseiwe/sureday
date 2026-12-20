@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { Keypair } from "@stellar/stellar-sdk";
 import { createApp } from "./app.ts";
 import { DemoLedger } from "./demo-ledger.ts";
 import { TestnetLedger } from "./testnet-ledger.ts";
@@ -20,6 +21,7 @@ async function openLedger() {
     contractId: CONTRACT_ID,
     symbol: process.env.TOKEN_SYMBOL ?? "USDC",
     issuer: TOKEN_ISSUER,
+    sponsor: process.env.SPONSOR_SECRET ? Keypair.fromSecret(process.env.SPONSOR_SECRET) : undefined,
     rpcUrl: process.env.RPC_URL ?? "https://soroban-testnet.stellar.org",
   });
 }

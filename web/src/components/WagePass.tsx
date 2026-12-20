@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
 import { Check, Lock } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Pass, Status } from "../lib/api";
 import { duration, headline } from "../lib/format";
 import { useNow } from "../lib/hooks";
+import { Naira } from "../lib/naira";
 
 const COLORS: Record<Status, { background: string; color: string }> = {
   protected: { background: "#0b7a4b", color: "#ffffff" },
@@ -48,8 +50,8 @@ export function WagePass({ pass, symbol }: { pass: Pass; symbol: string }) {
       <PaydayStrip pass={pass} />
 
       <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 border-t-2 border-current/25 pt-4">
-        <Fact label="Monthly wage" value={`${pass.wage} ${symbol}`} />
-        <Fact label="Locked now" value={`${pass.locked} ${symbol}`} />
+        <Fact label="Monthly wage" value={`${pass.wage} ${symbol}`} note={<Naira amount={pass.wage} />} />
+        <Fact label="Locked now" value={`${pass.locked} ${symbol}`} note={<Naira amount={pass.locked} />} />
         <Fact label="Paid on time" value={pass.paidOnTime} />
         <Fact label="Late / claimed" value={`${pass.paidLate} / ${pass.claimed}`} />
       </dl>
@@ -57,11 +59,11 @@ export function WagePass({ pass, symbol }: { pass: Pass; symbol: string }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string | number }) {
+function Fact({ label, value, note }: { label: string; value: string | number; note?: ReactNode }) {
   return (
     <div>
       <dt className="text-base">{label}</dt>
-      <dd className="font-display text-xl font-bold">{value}</dd>
+      <dd className="font-display text-xl font-bold">{value}{note}</dd>
     </div>
   );
 }

@@ -434,3 +434,87 @@ fn bad_batches_are_refused() {
     assert_eq!(pay(&s.agency, &[1, 2]), Err(Ok(Error::NotDueYet)));
     assert_eq!(s.token.balance(&s.worker), WAGE);
 }
+
+#[test]
+fn notice_ends_on_the_payday_after_next() {
+    let s = Setup::new();
+    let id = s.job(12, 2);
+    s.at(s.payday(1));
+    s.contract.pay(&id);
+    s.at(s.payday(1) + 30); // half way through month 2
+    s.contract.give_notice(&id);
+    let job = s.contract.job(&id);
+    assert_eq!(job.total_months, 3);
+    assert_eq!(job.release_at, s.payday(3) + GRACE + PERIOD);
+    assert_eq!(
+        s.contract.try_give_notice(&id),
+        Err(Ok(Error::NoticeAlreadyGiven))
+    );
+    // Paid up to the end: the agency closes straight away.
+    s.contract.pay(&id);
+    s.contract.pay(&id);
+    assert!(s.contract.close_job(&id, &s.agency));
+    assert_eq!(s.balances(), (FUNDS - 3 * WAGE, 3 * WAGE, 0));
+}
+
+#[test]
+fn the_worker_can_still_claim_during_and_after_notice() {
+    let s = Setup::new();
+    let id = s.job(12, 2);
+    s.contract.give_notice(&id); // before the first payday: 2 months left
+    assert_eq!(s.contract.job(&id).total_months, 2);
+    s.at(s.payday(2) + GRACE + PERIOD); // last second of the claim window
+    assert_eq!(
+        s.contract.try_close_job(&id, &s.agency),
+        Err(Ok(Error::WageDue))
+    );
+    s.contract.claim(&id);
+    s.contract.claim(&id);
+    assert_eq!(s.token.balance(&s.worker), 2 * WAGE);
+}
+
+#[test]
+fn the_agency_recovers_the_cover_when_a_worker_disappears() {
+    let s = Setup::new();
+    let id = s.job(12, 2);
+    s.contract.give_notice(&id);
+    s.at(s.payday(2) + GRACE + PERIOD + 1);
+    assert_eq!(
+        s.contract.try_close_job(&id, &s.worker),
+        Err(Ok(Error::WageDue))
+    );
+    assert!(s.contract.close_job(&id, &s.agency));
+    assert_eq!(s.balances(), (FUNDS, 0, 0));
+    assert_eq!(s.status(id), PassStatus::EndedEarly);
+}
+
+#[test]
+fn late_notice_still_leaves_a_full_period_to_claim() {
+    let s = Setup::new();
+    let id = s.job(2, 2);
+    let now = s.payday(20); // long after the job should have finished
+    s.at(now);
+    s.contract.give_notice(&id);
+    let job = s.contract.job(&id);
+    assert_eq!((job.total_months, job.release_at), (2, now + PERIOD));
+    assert_eq!(
+        s.contract.try_close_job(&id, &s.agency),
+        Err(Ok(Error::WageDue))
+    );
+    s.contract.claim(&id);
+    s.at(now + PERIOD + 1);
+    assert!(s.contract.close_job(&id, &s.agency));
+    assert_eq!(s.balances(), (FUNDS - WAGE, WAGE, 0));
+}
+
+#[test]
+fn notice_never_cuts_months_already_paid() {
+    let s = Setup::new();
+    let id = s.job(6, 1);
+    for _ in 0..4 {
+        s.contract.pay(&id);
+    }
+    s.contract.give_notice(&id);
+    assert_eq!(s.contract.job(&id).total_months, 4);
+    assert!(s.contract.close_job(&id, &s.agency));
+}

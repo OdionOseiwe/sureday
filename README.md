@@ -30,7 +30,7 @@ npm run deploy     # builds, deploys and writes .env
 npm run dev
 ```
 
-1. Make two Varial accounts, one for the agency and one for the worker, and fund both with test XLM.
+1. Make two Varial accounts, one for the agency and one for the worker. Fund the agency with test XLM. The worker doesn't need any.
 2. Connect each one in the app and choose **Enable USDC**.
 3. Get test USDC for the agency from https://faucet.circle.com (choose Stellar Testnet).
 4. Create a job as the agency, then switch Varial to the worker.
@@ -55,7 +55,7 @@ npm run typecheck
 
 ```
 React app ──> Express API ──> Stellar RPC ──> wage-guarantee contract (Rust)
-    │              builds transactions, holds no keys
+    │              builds transactions; its only key pays workers' network fees
     └── Varial wallet signs them
 ```
 
@@ -66,7 +66,8 @@ React app ──> Express API ──> Stellar RPC ──> wage-guarantee contrac
 | `pay_many` | Agency | Pays up to 10 due wages with one signature; all are paid or none |
 | `claim` | Worker | Takes a missed month once the grace period ends |
 | `top_up` | Agency | Locks more months |
-| `close_job` | Either | Refunds unused cover when all months are settled, or when both sides agree |
+| `give_notice` | Agency | Ends the job on the first payday at least a month away, without the worker's agreement |
+| `close_job` | Either | Refunds unused cover when all months are settled, both sides agree, or notice has run out |
 | `pass`, `passes`, `owner_of` | Anyone | Reads Wage Passes |
 
 Choices worth knowing:
@@ -74,6 +75,8 @@ Choices worth knowing:
 - **One token, fixed at deployment.** Otherwise an agency could lock a worthless token and still look safe.
 - **A job can't be closed while a wage is due,** so a worker can't be pushed into giving up money already owed.
 - **An agreement to end early lapses** when the next month is paid or claimed.
+- **Workers need no XLM.** The app pays to open their wallet, and pays the fee when they claim. They still sign everything themselves.
+- **Agencies have a public record** at `/agency/<address>`, added up from the contract. Months nobody paid or claimed stay on it, even after a job is closed.
 - **The Wage Pass has no transfer function,** so nobody can pressure a worker into handing it over. Its status is worked out from the job on every read.
 
 ## Limits
@@ -81,10 +84,11 @@ Choices worth knowing:
 - Testnet only. The contract has not been audited.
 - It covers only the months that are locked.
 - It only sees payments made through Sureday. If an agency pays by bank transfer or sends crypto directly, the worker can still claim that month.
-- It can't tell whether someone came to work. If a worker never turns up and won't agree to close, the agency has no way to recover the cover yet.
+- It can't tell whether someone came to work. If a worker disappears, the agency gives notice and gets the unclaimed cover back once it runs out. A worker who was not paid must claim before then.
 - The Wage Pass is a non-transferable record inside this contract. It doesn't follow the Stellar NFT standard, so wallets won't list it.
-- Wages are set in USDC. There is no naira conversion.
+- Wages are set and paid in USDC. Naira amounts are daily estimates from [Exchange Rate API](https://www.exchangerate-api.com), and street rates can differ.
 - Wages and wallet addresses are public. Don't put names in the role field.
+- The app pays workers' network fees from one testnet account, whose secret key is in `.env`. Anyone can ask it to open a wallet, and each one ties up a little XLM. A real launch needs limits on that and a properly protected key.
 - An agency could build a good record by "hiring" its own wallets. The record shows payments, not identity.
 - The API lists jobs by reading all of them. That suits a demo, not thousands of jobs.
 

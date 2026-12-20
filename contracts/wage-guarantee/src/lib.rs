@@ -12,8 +12,8 @@ mod types;
 mod test;
 
 use types::{
-    DataKey, JobClosed, JobCreated, ToppedUp, WageClaimed, WagePaid, MAX_BATCH, MAX_MONTHS,
-    MAX_PAGE, MAX_PERIOD, MIN_PERIOD,
+    DataKey, JobClosed, JobCreated, NoticeGiven, ToppedUp, WageClaimed, WagePaid, MAX_BATCH,
+    MAX_MONTHS, MAX_PAGE, MAX_PERIOD, MIN_PERIOD,
 };
 pub use types::{Error, Job, PassStatus, WagePass};
 
@@ -71,7 +71,7 @@ impl WageGuarantee {
         // Check the dates and the largest possible lock-up now, so the simple
         // arithmetic used later can never overflow.
         period
-            .checked_mul(total_months as u64)
+            .checked_mul(total_months as u64 + 3) // room for notice and claiming
             .and_then(|length| first_payday.checked_add(length))
             .ok_or(Error::InvalidSchedule)?;
         wage.checked_mul(total_months as i128)
@@ -96,6 +96,7 @@ impl WageGuarantee {
             claimed: 0,
             agency_agreed: false,
             worker_agreed: false,
+            release_at: 0,
             closed: false,
         };
         save(&env, &job);
@@ -210,10 +211,45 @@ impl WageGuarantee {
         Ok(())
     }
 
+    /// Agency: end the job without needing the worker to agree.
+    ///
+    /// The job's last payday becomes the first one at least a full period
+    /// away, so the worker always gets a whole month's notice and never an
+    /// unpaid part month. After that payday and its grace period, the worker
+    /// has one more period to claim anything missed. Then the agency can call
+    /// `close_job` alone, which is how it recovers the cover if a worker has
+    /// disappeared.
+    pub fn give_notice(env: Env, id: u64) -> Result<(), Error> {
+        let mut job = load_open(&env, id)?;
+        job.agency.require_auth();
+        if job.release_at > 0 {
+            return Err(Error::NoticeAlreadyGiven);
+        }
+        if job.settled() >= job.total_months {
+            return Err(Error::NothingOwed);
+        }
+
+        let now = env.ledger().timestamp();
+        let last_month = (job.paydays_passed(now) + 2).max(job.settled() as u64);
+        job.total_months = last_month.min(job.total_months as u64) as u32;
+        let last_payday = job.first_payday + job.period * (job.total_months as u64 - 1);
+        job.release_at = (last_payday + job.grace).max(now) + job.period;
+        save(&env, &job);
+
+        NoticeGiven {
+            id,
+            total_months: job.total_months,
+            release_at: job.release_at,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     /// End a job and return the unused lock-up to the agency.
     ///
-    /// When every month is settled the agency can close alone. Ending early
-    /// needs both sides, and is refused while a wage is due, so a worker can't
+    /// The agency can close alone when every month is settled, or when its
+    /// notice has run out (see `give_notice`). Otherwise ending early needs
+    /// both sides, and is refused while a wage is due, so a worker can't
     /// be pushed into signing away money already owed. An agreement to end
     /// early lapses when the next month is paid or claimed.
     ///
@@ -232,8 +268,10 @@ impl WageGuarantee {
         }
 
         let all_settled = job.settled() >= job.total_months;
-        if !all_settled {
-            if env.ledger().timestamp() >= job.next_payday() {
+        let now = env.ledger().timestamp();
+        let after_notice = caller == job.agency && job.released(now);
+        if !all_settled && !after_notice {
+            if now >= job.next_payday() {
                 return Err(Error::WageDue);
             }
             if !(job.agency_agreed && job.worker_agreed) {

@@ -3,9 +3,10 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { formatAmount, parseAmount } from "../src/amount.ts";
 import { createApp } from "../src/app.ts";
 import { DemoLedger } from "../src/demo-ledger.ts";
+import { createRate } from "../src/rate.ts";
 
 const ledger = new DemoLedger();
-const server = createApp(ledger).listen(0);
+const server = createApp(ledger, async () => null).listen(0);
 let base: string;
 beforeAll(() => void (base = `http://localhost:${(server.address() as AddressInfo).port}/api`));
 afterAll(() => void server.close());
@@ -43,4 +44,18 @@ it("reads and writes amounts exactly", () => {
   for (const bad of ["", "-1", "1e5", "1.00000001", "abc", "1,000"]) expect(parseAmount(bad)).toBeNull();
   expect(formatAmount(1n)).toBe("0.0000001");
   expect(formatAmount(1_000_000_000n)).toBe("100");
+});
+
+it("keeps the last naira rate when the source fails", async () => {
+  let time = 0;
+  let reply: () => unknown = () => ({ result: "success", time_last_update_unix: 5, rates: { NGN: 1500 } });
+  let calls = 0;
+  const rate = createRate((async () => { calls++; return { json: async () => reply() }; }) as unknown as typeof fetch, () => time);
+  expect(await rate()).toEqual({ nairaPerDollar: 1500, updated: 5 });
+  await rate();
+  expect(calls).toBe(1);
+  time = 13 * 3_600_000;
+  reply = () => { throw new Error("offline"); };
+  expect((await rate())?.nairaPerDollar).toBe(1500);
+  expect(await createRate((async () => ({ json: async () => ({}) })) as unknown as typeof fetch)()).toBeNull();
 });

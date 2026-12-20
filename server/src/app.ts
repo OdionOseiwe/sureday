@@ -4,6 +4,8 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { parseAmount } from "./amount.ts";
 import { UserError } from "./errors.ts";
+import { createRate } from "./rate.ts";
+import { agencyRecord } from "./record.ts";
 import { MAX_BATCH, type Ledger } from "./types.ts";
 
 const address = z.string().refine((value) => StrKey.isValidEd25519PublicKey(value), {
@@ -29,7 +31,7 @@ const actionSchema = z.discriminatedUnion("type", [
     totalMonths: count.max(60, "A job can run for up to 60 months."),
     coverMonths: count,
   }),
-  z.object({ type: z.enum(["pay", "claim", "close"]), caller: address, id }),
+  z.object({ type: z.enum(["pay", "claim", "close", "give_notice"]), caller: address, id }),
   z.object({
     type: z.literal("pay_many"),
     caller: address,
@@ -46,7 +48,7 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   throw new UserError(result.error.issues[0]?.message ?? "Check the details and try again.");
 }
 
-export function createApp(ledger: Ledger) {
+export function createApp(ledger: Ledger, getRate = createRate()) {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "64kb" }));
@@ -63,6 +65,15 @@ export function createApp(ledger: Ledger) {
 
   app.get("/api/passes/:id", async (req, res) => {
     res.json(await ledger.pass(parse(id, req.params.id)));
+  });
+
+  app.get("/api/agencies/:address", async (req, res) => {
+    const agency = parse(address, req.params.address);
+    res.json(agencyRecord(agency, await ledger.passes(), Math.floor(Date.now() / 1000)));
+  });
+
+  app.get("/api/rate", async (_req, res) => {
+    res.json({ rate: await getRate() });
   });
 
   app.get("/api/wallets/:address", async (req, res) => {

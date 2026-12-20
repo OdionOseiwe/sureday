@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DemoLedger } from "../src/demo-ledger.ts";
+import { agencyRecord } from "../src/record.ts";
 import type { Action } from "../src/types.ts";
 
 // Mirrors the contract tests, so the demo can't drift from the real rules.
@@ -94,5 +95,31 @@ describe("demo ledger", () => {
     await payMany([2]);
     expect((await ledger.pass(2)).paidLate).toBe(1);
     await expect(payMany([2, 2])).rejects.toThrow("different workers");
+  });
+
+  it("ends a job with notice when the worker has gone", async () => {
+    const notice = () => ledger.prepare({ type: "give_notice", caller: ledger.agency, id: 1 });
+    await notice();
+    await expect(notice()).rejects.toThrow("already given notice");
+    expect(await ledger.pass(1)).toMatchObject({ totalMonths: 2, releaseAt: payday(2) + 20 + 60 });
+    now = payday(2) + 20 + 60;
+    await expect(act("close", "agency")).rejects.toThrow("A wage is due");
+    now++;
+    await expect(act("close", "worker")).rejects.toThrow("A wage is due");
+    await act("close", "agency");
+    expect(await ledger.pass(1)).toMatchObject({ status: "ended_early", locked: "0" });
+    expect(agencyRecord(ledger.agency, await ledger.passes(), now).unpaid).toBe(2);
+  });
+
+  it("adds up an agency's record", async () => {
+    await ledger.prepare(job());
+    now = payday(1);
+    await ledger.prepare({ type: "pay", caller: ledger.agency, id: 1 });
+    now = payday(3) + 21;
+    await ledger.prepare({ type: "claim", caller: ledger.worker, id: 2 });
+    expect(agencyRecord(ledger.agency, await ledger.passes(), now)).toMatchObject({
+      jobs: 2, workersProtected: 1, paidOnTime: 1, paidLate: 0, claimed: 1, unpaid: 4,
+    });
+    expect(agencyRecord(ledger.worker, await ledger.passes(), now).jobs).toBe(0);
   });
 });

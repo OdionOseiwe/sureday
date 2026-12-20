@@ -8,7 +8,7 @@ const START: Pass = {
   id: 1, agency: "", worker: "", role: "Security guard", wage: "50", locked: "100", status: "protected",
   periodSeconds: 2_592_000, graceSeconds: 259_200, totalMonths: 6, coverMonths: 2, monthsCovered: 2, monthsSettled: 3,
   paidOnTime: 3, paidLate: 0, claimed: 0, nextPayday: now + 5 * 86_400, claimAfter: now + 8 * 86_400,
-  agencyAgreed: false, workerAgreed: false,
+  agencyAgreed: false, workerAgreed: false, releaseAt: 0,
 };
 /** The story told by the sample pass, one button press at a time. */
 const STORY: { pass: Pass; button: string }[] = [

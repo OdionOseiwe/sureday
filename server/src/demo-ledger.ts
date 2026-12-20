@@ -28,6 +28,7 @@ interface Job {
   claimed: number;
   agencyAgreed: boolean;
   workerAgreed: boolean;
+  releaseAt: number;
   closed: boolean;
 }
 
@@ -46,6 +47,7 @@ export class DemoLedger implements Ledger {
       symbol: "USDC",
       contractId: null,
       networkPassphrase: null,
+      freeForWorkers: true,
       demoAccounts: { agency: this.agency, worker: this.worker },
     };
   }
@@ -98,6 +100,7 @@ export class DemoLedger implements Ledger {
       claimed: 0,
       agencyAgreed: false,
       workerAgreed: false,
+      releaseAt: 0,
       closed: false,
     });
   }
@@ -145,12 +148,23 @@ export class DemoLedger implements Ledger {
         if (a.months < 1 || covered(job) + a.months > left) throw contractError(7);
         job.locked += job.wage * BigInt(a.months);
         return;
+      case "give_notice": {
+        only(job.agency);
+        if (job.releaseAt > 0) throw contractError(15);
+        if (left === 0) throw contractError(8);
+        const passed = this.now() < job.firstPayday ? 0 : Math.floor((this.now() - job.firstPayday) / job.period) + 1;
+        job.totalMonths = Math.min(job.totalMonths, Math.max(passed + 2, settled(job)));
+        const lastPayday = job.firstPayday + job.period * (job.totalMonths - 1);
+        job.releaseAt = Math.max(lastPayday + job.grace, this.now()) + job.period;
+        return;
+      }
       case "close": {
         if (a.caller !== job.agency && a.caller !== job.worker) throw contractError(11);
-        if (left > 0 && this.now() >= nextPayday(job)) throw contractError(12);
+        const afterNotice = a.caller === job.agency && job.releaseAt > 0 && this.now() > job.releaseAt;
+        if (!afterNotice && left > 0 && this.now() >= nextPayday(job)) throw contractError(12);
         if (a.caller === job.agency) job.agencyAgreed = true;
         else job.workerAgreed = true;
-        if (left === 0 || (job.agencyAgreed && job.workerAgreed)) {
+        if (afterNotice || left === 0 || (job.agencyAgreed && job.workerAgreed)) {
           job.locked = 0n;
           job.closed = true;
         }
@@ -187,6 +201,7 @@ export class DemoLedger implements Ledger {
       claimAfter: open ? nextPayday(job) + job.grace : 0,
       agencyAgreed: job.agencyAgreed,
       workerAgreed: job.workerAgreed,
+      releaseAt: job.releaseAt,
     };
   }
 }

@@ -24,6 +24,7 @@ const CONTRACT_ERRORS: Record<number, string> = {
   12: "A wage is due. Pay or claim it before ending the job.",
   13: "Choose between 1 and 10 different workers to pay.",
   14: "One of these wages isn't due. It may have just been paid or claimed. Check the list and try again.",
+  15: "You've already given notice on this job.",
 };
 
 export function contractError(code: number): UserError {

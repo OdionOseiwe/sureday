@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { Link } from "react-router";
 import { NewJobForm } from "../components/NewJobForm";
 import { ErrorNotice } from "../components/Notice";
 import { PayMany } from "../components/PayMany";
@@ -27,7 +28,10 @@ function AgencyJobs({ address }: { address: string }) {
         <NewJobForm onCreated={refresh} />
       </section>
       <section>
-        <h2 className="mb-4 text-2xl">Your jobs</h2>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-2xl">Your jobs</h2>
+          <Link to={`/agency/${address}`} className="underline underline-offset-4">See your public record</Link>
+        </div>
         {error && <ErrorNotice>{error}</ErrorNotice>}
         {jobs?.length === 0 && <p className="text-muted">Fill in the form to create your first job. The worker's pass will appear here.</p>}
         {jobs && <PayMany passes={jobs} onDone={refresh} />}

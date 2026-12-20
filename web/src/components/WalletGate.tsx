@@ -15,7 +15,7 @@ export function WalletGate({ role, children }: { role: "agency" | "worker"; chil
   if (address && (!demoAccount || address === demoAccount)) {
     return (
       <>
-        {config.mode === "testnet" && <TokenSetup address={address} symbol={config.symbol} />}
+        {config.mode === "testnet" && <TokenSetup address={address} symbol={config.symbol} free={config.freeForWorkers} role={role} />}
         {children(address)}
       </>
     );
@@ -38,16 +38,19 @@ export function WalletGate({ role, children }: { role: "agency" | "worker"; chil
 }
 
 /** A Stellar wallet must switch a token on before it can hold it. */
-function TokenSetup({ address, symbol }: { address: string; symbol: string }) {
+function TokenSetup({ address, symbol, free, role }: { address: string; symbol: string; free: boolean; role: "agency" | "worker" }) {
   const { send } = useSession();
   const { busy, error, run } = useTask();
   const { data: wallet, refresh } = useLive(useCallback(() => api.wallet(address), [address]), 15_000);
-  if (!wallet || wallet.canReceive) return null;
+  if (!wallet) return null;
+  // Agencies pay their own network fees, so they always need some XLM.
+  const needsXlm = !wallet.funded && (role === "agency" || !free);
+  if (wallet.canReceive && !needsXlm) return null;
   return (
     <div className="mt-6 max-w-lg space-y-3 rounded-xl border-2 border-due bg-white p-4">
-      {wallet.funded ? (
+      {!needsXlm ? (
         <>
-          <p>Your wallet can't hold {symbol} yet. Switch it on once and you're ready to be paid.</p>
+          <p>Your wallet can't hold {symbol} yet. Switch it on once and you're ready to be paid.{free && " It's free, and you don't need any XLM."}</p>
           <button
             className="btn-main"
             disabled={busy}

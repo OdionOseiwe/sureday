@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 import { shortAddress } from "../lib/format";
+import { RateCredit } from "../lib/naira";
 import { useSession } from "../lib/session";
 import { ErrorNotice } from "./Notice";
 
@@ -34,6 +35,7 @@ export function Layout() {
         {configError && <ErrorNotice>{configError}</ErrorNotice>}
         <Outlet />
       </main>
+      <RateCredit />
     </>
   );
 }

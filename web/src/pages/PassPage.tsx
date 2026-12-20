@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ErrorNotice } from "../components/Notice";
 import { PassActions } from "../components/PassActions";
 import { WagePass } from "../components/WagePass";
@@ -33,6 +33,7 @@ export function PassPage() {
           </p>
           <dl className="mt-6 space-y-4">
             <Row label="Agency" value={pass.agency} />
+            <Link to={`/agency/${pass.agency}`} className="block underline underline-offset-4">See how this agency has paid its workers</Link>
             <Row label="Worker" value={pass.worker} />
             {config?.contractId && <Row label="Contract" value={config.contractId} />}
           </dl>

@@ -1,6 +1,8 @@
 import type { Pass, Status } from "./api";
 
-export const months = (count: number) => `${count} ${count === 1 ? "month" : "months"}`;
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+export const months = (count: number) => plural(count, "month");
 
 export const shortAddress = (address: string) => `${address.slice(0, 5)}…${address.slice(-4)}`;
 

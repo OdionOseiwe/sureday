@@ -25,6 +25,7 @@ pub enum Error {
     WageDue = 12,
     InvalidBatch = 13,
     NotDueYet = 14,
+    NoticeAlreadyGiven = 15,
 }
 
 #[contracttype]
@@ -45,6 +46,7 @@ pub struct Job {
     pub first_payday: u64,
     pub period: u64,
     pub grace: u64,
+    /// Months of work. Giving notice can shorten it.
     pub total_months: u32,
     /// Months locked when the job was created.
     pub cover_months: u32,
@@ -54,6 +56,8 @@ pub struct Job {
     pub claimed: u32,
     pub agency_agreed: bool,
     pub worker_agreed: bool,
+    /// After notice, when the agency may close alone; 0 if none was given.
+    pub release_at: u64,
     pub closed: bool,
 }
 
@@ -97,6 +101,20 @@ impl Job {
 
     pub fn months_covered(&self) -> u32 {
         (self.locked / self.wage) as u32
+    }
+
+    /// How many paydays have come by `now`, paid or not.
+    pub fn paydays_passed(&self, now: u64) -> u64 {
+        if now < self.first_payday {
+            0
+        } else {
+            (now - self.first_payday) / self.period + 1
+        }
+    }
+
+    /// True once notice has run out and the worker has had time to claim.
+    pub fn released(&self, now: u64) -> bool {
+        self.release_at > 0 && now > self.release_at
     }
 
     /// An agreement to end early only counts for the current month.
@@ -180,6 +198,14 @@ pub struct ToppedUp {
     pub id: u64,
     pub amount: i128,
     pub locked: i128,
+}
+
+#[contractevent]
+pub struct NoticeGiven {
+    #[topic]
+    pub id: u64,
+    pub total_months: u32,
+    pub release_at: u64,
 }
 
 #[contractevent]

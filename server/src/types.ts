@@ -33,6 +33,24 @@ export interface Pass {
   claimAfter: number;
   agencyAgreed: boolean;
   workerAgreed: boolean;
+  /** Once notice is given: when the agency may close alone. 0 if no notice. */
+  releaseAt: number;
+}
+
+export interface AgencyRecord {
+  agency: string;
+  jobs: number;
+  workersProtected: number;
+  paidOnTime: number;
+  paidLate: number;
+  claimed: number;
+  unpaid: number;
+}
+
+export interface Rate {
+  nairaPerDollar: number;
+  /** Unix seconds. */
+  updated: number;
 }
 
 /** Most workers one payment can cover. Matches `MAX_BATCH` in the contract. */
@@ -50,7 +68,7 @@ export type Action =
       totalMonths: number;
       coverMonths: number;
     }
-  | { type: "pay" | "claim" | "close"; caller: string; id: number }
+  | { type: "pay" | "claim" | "close" | "give_notice"; caller: string; id: number }
   | { type: "pay_many"; caller: string; ids: number[] }
   | { type: "top_up"; caller: string; id: number; months: number }
   | { type: "enable_token"; caller: string };
@@ -65,6 +83,8 @@ export interface Config {
   symbol: string;
   contractId: string | null;
   networkPassphrase: string | null;
+  /** True when the app pays network fees for workers. */
+  freeForWorkers: boolean;
   /** Ready-made accounts, in demo mode only. */
   demoAccounts: { agency: string; worker: string } | null;
 }

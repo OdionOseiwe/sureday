@@ -1,4 +1,7 @@
-import { Account, Address, Asset, BASE_FEE, contract, Networks, Operation, rpc, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  Address, Asset, BASE_FEE, contract, FeeBumpTransaction, Keypair, Networks, Operation, rpc, scValToNative, Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import { formatAmount } from "./amount.ts";
 import { fromSimulation, UserError } from "./errors.ts";
 import { STATUSES } from "./types.ts";
@@ -20,6 +23,7 @@ interface RawJob {
   claimed: number;
   agency_agreed: boolean;
   worker_agreed: boolean;
+  release_at: bigint;
 }
 export interface RawPass {
   job: RawJob;
@@ -32,12 +36,16 @@ export interface RawPass {
 
 const PAGE = 20;
 const CACHE_MS = 3_000;
+/** The most the app will pay for one worker transaction: 1 XLM. */
+const MAX_SPONSORED_FEE = 10_000_000;
 
 export interface Settings {
   rpcUrl: string;
   contractId: string;
   symbol: string;
   issuer: string;
+  /** Pays network fees for workers. Optional; workers pay their own without it. */
+  sponsor?: Keypair;
 }
 
 /** Talks to the deployed contract. It never holds keys: people sign in their own wallet. */
@@ -68,6 +76,7 @@ export class TestnetLedger implements Ledger {
       symbol: this.settings.symbol,
       contractId: this.settings.contractId,
       networkPassphrase: Networks.TESTNET,
+      freeForWorkers: this.settings.sponsor !== undefined,
       demoAccounts: null,
     };
   }
@@ -117,7 +126,7 @@ export class TestnetLedger implements Ledger {
 
   async submit(signedXdr: string): Promise<string> {
     const tx = this.checkIsOurs(signedXdr);
-    const sent = await this.server.sendTransaction(tx);
+    const sent = await this.server.sendTransaction(await this.coverFee(tx));
     if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
       throw new UserError("The network didn't accept the transaction. Try again.", 502);
     }
@@ -137,17 +146,51 @@ export class TestnetLedger implements Ledger {
   }
 
   private async enableToken(address: string): Promise<string> {
-    let source: Account;
-    try {
-      source = await this.server.getAccount(address);
-    } catch {
-      throw new UserError("This wallet has no test XLM yet. Fund it in Varial, then try again.");
+    const { sponsor } = this.settings;
+    const { funded } = await this.wallet(address);
+    const trust = Operation.changeTrust({ asset: this.asset(), source: address });
+
+    if (!sponsor) {
+      if (!funded) throw new UserError("This wallet has no test XLM yet. Fund it, then try again.");
+      return this.classic(await this.server.getAccount(address), [trust]).toXDR();
     }
-    return new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
-      .addOperation(Operation.changeTrust({ asset: this.asset() }))
-      .setTimeout(300)
-      .build()
-      .toXDR();
+
+    // The app pays the fee and the XLM reserve, and opens the account if it's
+    // new. The wallet's owner still has to sign, because it's their account.
+    const tx = this.classic(await this.server.getAccount(sponsor.publicKey()), [
+      Operation.beginSponsoringFutureReserves({ sponsoredId: address }),
+      ...(funded ? [] : [Operation.createAccount({ destination: address, startingBalance: "0" })]),
+      trust,
+      Operation.endSponsoringFutureReserves({ source: address }),
+    ]);
+    tx.sign(sponsor);
+    return tx.toXDR();
+  }
+
+  private classic(source: Awaited<ReturnType<rpc.Server["getAccount"]>>, operations: Parameters<TransactionBuilder["addOperation"]>[0][]) {
+    const builder = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET });
+    for (const operation of operations) builder.addOperation(operation);
+    return builder.setTimeout(300).build();
+  }
+
+  /**
+   * Wrap a worker's claim, or agreement to end a job, so the app pays its fee.
+   * The job is checked first. Otherwise anyone could spend the app's XLM on
+   * calls that are bound to fail.
+   */
+  private async coverFee(tx: Transaction): Promise<Transaction | FeeBumpTransaction> {
+    const { sponsor } = this.settings;
+    const call = contractCall(tx);
+    if (!sponsor || !call || Number(tx.fee) > MAX_SPONSORED_FEE) return tx;
+    if (call.method !== "claim" && call.method !== "close_job") return tx;
+
+    const pass = await this.pass(Number(scValToNative(call.args[0]!)));
+    const useful = call.method === "claim" ? pass.status === "claimable" : !pass.workerAgreed;
+    if (tx.source !== pass.worker || !useful) return tx;
+
+    const bump = TransactionBuilder.buildFeeBumpTransaction(sponsor, String(Number(BASE_FEE) * 10), tx, Networks.TESTNET);
+    bump.sign(sponsor);
+    return bump;
   }
 
   private async readAll(): Promise<Pass[]> {
@@ -180,15 +223,27 @@ export class TestnetLedger implements Ledger {
     } catch {
       throw new UserError("That isn't a valid signed transaction.");
     }
-    const op = tx instanceof Transaction && tx.operations.length === 1 ? tx.operations[0] : undefined;
+    if (!(tx instanceof Transaction)) throw new UserError("That isn't a transaction this app made.");
     const ours =
-      op?.type === "changeTrust" ||
-      (op?.type === "invokeHostFunction" &&
-        op.func.type === "hostFunctionTypeInvokeContract" &&
-        Address.fromScAddress(op.func.invokeContract.contractAddress).toString() === this.settings.contractId);
-    if (!(tx instanceof Transaction) || !ours) throw new UserError("This server only sends Sureday transactions.");
+      contractCall(tx)?.contractId === this.settings.contractId ||
+      (tx.operations.length === 1 && tx.operations[0]?.type === "changeTrust") ||
+      this.signedBySponsor(tx);
+    if (!ours) throw new UserError("This server only sends Sureday transactions.");
     return tx;
   }
+
+  private signedBySponsor(tx: Transaction): boolean {
+    const { sponsor } = this.settings;
+    return sponsor !== undefined && tx.signatures.some((signed) => sponsor.verify(tx.hash(), signed.signature));
+  }
+}
+
+/** The contract call inside a transaction, if that is all it does. */
+function contractCall(tx: Transaction) {
+  const op = tx.operations.length === 1 ? tx.operations[0] : undefined;
+  if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return null;
+  const { contractAddress, functionName, args } = op.func.invokeContract;
+  return { contractId: Address.fromScAddress(contractAddress).toString(), method: String(functionName), args };
 }
 
 /** The contract method and arguments for an action. Names match the contract. */
@@ -211,6 +266,7 @@ export function toCall(action: Exclude<Action, { type: "enable_token" }>) {
       };
     case "pay":
     case "claim":
+    case "give_notice":
       return { method: action.type, args: { id: BigInt(action.id) } };
     case "pay_many":
       return { method: "pay_many", args: { agency: action.caller, ids: action.ids.map(BigInt) } };
@@ -243,5 +299,6 @@ export function toPass({ job, ...pass }: RawPass): Pass {
     claimAfter: Number(pass.claim_after),
     agencyAgreed: job.agency_agreed,
     workerAgreed: job.worker_agreed,
+    releaseAt: Number(job.release_at),
   };
 }

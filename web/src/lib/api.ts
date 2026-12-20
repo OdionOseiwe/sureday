@@ -1,6 +1,6 @@
-import type { Config, Pass, Wallet } from "../../../server/src/types";
+import type { AgencyRecord, Config, Pass, Rate, Wallet } from "../../../server/src/types";
 
-export type { Config, Pass, Status, Wallet } from "../../../server/src/types";
+export type { AgencyRecord, Rate, Config, Pass, Status, Wallet } from "../../../server/src/types";
 
 export interface NewJob {
   worker: string;
@@ -14,7 +14,7 @@ export interface NewJob {
 /** What a person can do. Their own address is added when it is sent. */
 export type ActionRequest =
   | ({ type: "create" } & NewJob)
-  | { type: "pay" | "claim" | "close"; id: number }
+  | { type: "pay" | "claim" | "close" | "give_notice"; id: number }
   | { type: "pay_many"; ids: number[] }
   | { type: "top_up"; id: number; months: number }
   | { type: "enable_token" };
@@ -41,6 +41,8 @@ export const api = {
   config: () => request<Config>("/config"),
   passes: (address: string) => request<Pass[]>(`/passes?address=${address}`),
   pass: (id: string) => request<Pass>(`/passes/${encodeURIComponent(id)}`),
+  record: (address: string) => request<AgencyRecord>(`/agencies/${encodeURIComponent(address)}`),
+  rate: () => request<{ rate: Rate | null }>("/rate"),
   wallet: (address: string) => request<Wallet>(`/wallets/${address}`),
   prepare: (action: ActionRequest & { caller: string }) => request<{ xdr: string | null }>("/actions", action),
   submit: (xdr: string) => request<{ hash: string }>("/submit", { xdr }),

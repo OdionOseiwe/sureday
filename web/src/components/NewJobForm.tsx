@@ -2,6 +2,7 @@ import { LoaderCircle, Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { months, multiply } from "../lib/format";
 import { useTask } from "../lib/hooks";
+import { Naira } from "../lib/naira";
 import { useSession } from "../lib/session";
 import { ErrorNotice } from "./Notice";
 
@@ -51,6 +52,7 @@ export function NewJobForm({ onCreated }: { onCreated: () => Promise<void> }) {
       <label className="block">
         Monthly wage in {config?.symbol}
         <input className="field" value={wage} onChange={(e) => setWage(e.target.value)} inputMode="decimal" placeholder="50" required />
+        <Naira amount={multiply(wage, 1)} />
       </label>
       <label className="block">
         Payday
