@@ -22,18 +22,19 @@ The worker sees all of this on a **Wage Pass**, a non-transferable card that tur
 
 ## On Stellar testnet
 
-| | |
+## On Stellar testnet
+
+| What | Proof |
 |---|---|
-| Contract | [CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC](https://stellar.expert/explorer/testnet/contract/CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC) |
-| Create a job and lock wages |[cd5accbb577ff48f4e165c622744b1cdfe2d234d47aaf3d3da2ccaa0e54e628f](https://stellar.expert/explorer/testnet/tx/cd5accbb577ff48f4e165c622744b1cdfe2d234d47aaf3d3da2ccaa0e54e628f)|
-| Pay a wage |[0a7732dd14c4b58342ba1858d25e813c6acd5477245802bb35c197bdef11e327] (https://stellar.expert/explorer/testnet/tx/0a7732dd14c4b58342ba1858d25e813c6acd5477245802bb35c197bdef11e327)|
-| Pay several workers at once | 
-[0e803222a9d20dee1ddd8d95ef9304e6d34b129a88b19b786049059d2f917099]
-(https://stellar.expert/explorer/testnet/tx/0e803222a9d20dee1ddd8d95ef9304e6d34b129a88b19b786049059d2f917099)|
-| Worker claims a missed payday (fee paid by Sureday) | [2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e](https://stellar.expert/explorer/testnet/tx/2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e) |
-| Agency gives notice, then closes the job |
-[1bf807ea708c4ffbd33a7b270dd6add94a2cee23f96a53fd8a1dd151593f8bcb]
-(https://stellar.expert/explorer/testnet/tx/1bf807ea708c4ffbd33a7b270dd6add94a2cee23f96a53fd8a1dd151593f8bcb)|
+| Contract | [CBKVBWQ5…XHFC](https://stellar.expert/explorer/testnet/contract/CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC) |
+| Create a job and lock wages | [View transaction](https://stellar.expert/explorer/testnet/tx/cd5accbb577ff48f4e165c622744b1cdfe2d234d47aaf3d3da2ccaa0e54e628f) |
+| Pay a wage | [View transaction](https://stellar.expert/explorer/testnet/tx/0a7732dd14c4b58342ba1858d25e813c6acd5477245802bb35c197bdef11e327) |
+| Pay several workers at once | [View transaction](https://stellar.expert/explorer/testnet/tx/0e803222a9d20dee1ddd8d95ef9304e6d34b129a88b19b786049059d2f917099) |
+| Worker claims a missed payday (fee paid by Sureday) | [View transaction](https://stellar.expert/explorer/testnet/tx/2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e) |
+| Agency gives notice, then closes the job | [Notice](https://stellar.expert/explorer/testnet/tx/1bf807ea708c4ffbd33a7b270dd6add94a2cee23f96a53fd8a1dd151593f8bcb) · 
+|Close job| [Close](https://stellar.expert/explorer/testnet/tx/9f72616600fbddf9d4419557488305a00e2dc0e5ae8bb4218ca4da01d101dcff)
+
+Full contract ID: `CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC`
 
 Wages are paid in Circle's testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`).
 
