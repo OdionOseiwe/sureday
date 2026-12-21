@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { StrKey } from "@stellar/stellar-sdk";
 import express, { type ErrorRequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -51,6 +53,8 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 export function createApp(ledger: Ledger, getRate = createRate()) {
   const app = express();
   app.disable("x-powered-by");
+  // Hosts like Render sit in front of the app, so trust their one proxy for client IPs.
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "64kb" }));
 
   app.get("/api/config", (_req, res) => {
@@ -95,6 +99,13 @@ export function createApp(ledger: Ledger, getRate = createRate()) {
   app.use("/api", () => {
     throw new UserError("Not found.", 404);
   });
+
+  // In production the API also serves the built React app (npm run build).
+  const site = fileURLToPath(new URL("../../web/dist", import.meta.url));
+  if (existsSync(site)) {
+    app.use(express.static(site, { index: false, maxAge: "1h" }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(`${site}/index.html`));
+  }
 
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof UserError) {
