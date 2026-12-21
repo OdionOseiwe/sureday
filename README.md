@@ -139,18 +139,6 @@ Design choices:
 - **Agencies have a public record** at `/agency/<address>`, added up from the contract. Months nobody paid or claimed stay on it, even after a job closes.
 - **The Wage Pass has no transfer function,** so nobody can pressure a worker into handing it over. Its status is worked out from the job on every read.
 
-## What's unfinished or limited
-
-- **Testnet only.** The contract has not been audited.
-- It covers only the months that are locked.
-- It only sees payments made through Sureday. If an agency pays by bank transfer or sends crypto directly, the worker can still claim that month.
-- It can't tell whether someone came to work. If a worker disappears, the agency gives notice and gets the unclaimed cover back once it runs out. A worker who wasn't paid must claim before then.
-- The Wage Pass is a non-transferable record inside this contract. It doesn't follow a Stellar NFT standard, so wallets won't list it.
-- Wages are set and paid in USDC. Naira amounts are daily estimates from [Exchange Rate API](https://www.exchangerate-api.com), and street rates can differ.
-- Wages and wallet addresses are public. Don't put names in the role field.
-- The fee account's secret key sits in `.env` on the server. Anyone can ask it to open a wallet, and each one ties up a little XLM. A real launch needs limits and a properly protected key.
-- An agency could build a good record by "hiring" its own wallets. The record shows payments, not identity.
-- The API lists jobs by reading all of them, which suits a demo, not thousands of jobs.
 
 ## Next steps
 
