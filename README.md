@@ -31,7 +31,9 @@ The worker sees all of this on a **Wage Pass**, a non-transferable card that tur
 [0e803222a9d20dee1ddd8d95ef9304e6d34b129a88b19b786049059d2f917099]
 (https://stellar.expert/explorer/testnet/tx/0e803222a9d20dee1ddd8d95ef9304e6d34b129a88b19b786049059d2f917099)|
 | Worker claims a missed payday (fee paid by Sureday) | [2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e](https://stellar.expert/explorer/testnet/tx/2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e) |
-| Agency gives notice, then closes the job | _add transaction links_ |
+| Agency gives notice, then closes the job |
+[1bf807ea708c4ffbd33a7b270dd6add94a2cee23f96a53fd8a1dd151593f8bcb]
+(https://stellar.expert/explorer/testnet/tx/1bf807ea708c4ffbd33a7b270dd6add94a2cee23f96a53fd8a1dd151593f8bcb)|
 
 Wages are paid in Circle's testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`).
 
