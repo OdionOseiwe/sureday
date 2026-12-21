@@ -24,7 +24,8 @@ The worker sees all of this on a **Wage Pass**, a non-transferable card that tur
 
 | | |
 |---|---|
-| Contract | _add contract ID and stellar.expert link_ |
+| Contract | CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC
+See it: https://stellar.expert/explorer/testnet/contract/CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC |
 | Create a job and lock wages | _add transaction link_ |
 | Pay a wage | _add transaction link_ |
 | Pay several workers at once | _add transaction link_ |
