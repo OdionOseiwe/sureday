@@ -2,7 +2,7 @@
 
 **Your wages are locked before you start work. If payday is missed, you claim them yourself.**
 
-**Live app:** _add your Render link_ (Stellar testnet. The free server sleeps when idle, so the first visit can take about a minute.)
+**Live app:** https://sureday.onrender.com/ (Stellar testnet. The free server sleeps when idle, so the first visit can take about a minute.)
 
 ## What it does
 
@@ -25,10 +25,10 @@ The worker sees all of this on a **Wage Pass**, a non-transferable card that tur
 | | |
 |---|---|
 | Contract | [CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC](https://stellar.expert/explorer/testnet/contract/CBKVBWQ5OTFPCD7GNAKAL27TM5RT2O22AH6WNBU7CRUJMLFR4U53XHFC) |
-| Create a job and lock wages | _add transaction link_ |
-| Pay a wage | _add transaction link_ |
+| Create a job and lock wages |[cd5accbb577ff48f4e165c622744b1cdfe2d234d47aaf3d3da2ccaa0e54e628f]( https://stellar.expert/explorer/testnet/tx/cd5accbb577ff48f4e165c622744b1cdfe2d234d47aaf3d3da2ccaa0e54e628f)|
+| Pay a wage |[0a7732dd14c4b58342ba1858d25e813c6acd5477245802bb35c197bdef11e327] (https://stellar.expert/explorer/testnet/tx/0a7732dd14c4b58342ba1858d25e813c6acd5477245802bb35c197bdef11e327)|
 | Pay several workers at once | _add transaction link_ |
-| Worker claims a missed payday (fee paid by Sureday) | _add transaction link_ |
+| Worker claims a missed payday (fee paid by Sureday) | [2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e](https://stellar.expert/explorer/testnet/tx/2c0d752f11b0438176ab478eb8755c2d860d0cd8a40ff40527c590bae2a3365e) |
 | Agency gives notice, then closes the job | _add transaction links_ |
 
 Wages are paid in Circle's testnet USDC (`USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`).
